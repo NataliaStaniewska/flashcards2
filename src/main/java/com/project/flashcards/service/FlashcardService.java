@@ -1,0 +1,112 @@
+package com.project.flashcards.service;
+
+import com.project.flashcards.model.Flashcard;
+import com.project.flashcards.model.FlashcardSet;
+import com.project.flashcards.model.User;
+import com.project.flashcards.repository.FlashcardRepository;
+import com.project.flashcards.repository.FlashcardSetRepository;
+import com.project.flashcards.repository.UserRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+
+
+
+@Service
+public class FlashcardService {
+
+	// wstrzykiwanie zależności
+    private final FlashcardRepository flashcardRepo;
+    private final FlashcardSetRepository setRepo;
+    private final UserRepository userRepo;
+
+    public FlashcardService(FlashcardRepository flashcardRepo, FlashcardSetRepository setRepo, UserRepository userRepo) {
+        this.flashcardRepo = flashcardRepo;
+        this.setRepo = setRepo;
+        this.userRepo = userRepo;
+    }
+
+    
+    // funkcja do pobierania listy fiszk z wybranego zestawu, jeśli zestaw należy do zalogowanego użytkownika (zabezpieczenie)
+    public List<Flashcard> getFlashcards(String username, Long setId) {
+        FlashcardSet set = getOwnedSet(username, setId);
+        return flashcardRepo.findByFlashcardSet(set);
+    }
+
+    
+    // funkcja do dodawania fiszki do bazy
+    public Flashcard addFlashcard(String username, Long setId, String question, String answer) {
+    	// walidacja danych
+        if (question == null || question.isBlank()) {
+            throw new IllegalArgumentException("Pytanie jest wymagane");
+        }
+        if (answer == null || answer.isBlank()) {
+            throw new IllegalArgumentException("Odpowiedź jest wymagana");
+        }
+
+        // pobranie zestawu i sprawdzenie czy nalezy do uzytkownika zalogowanego 
+        FlashcardSet set = getOwnedSet(username, setId);
+
+        // utworzenie fiszki
+        Flashcard card = new Flashcard();
+        card.setQuestion(question.trim());
+        card.setAnswer(answer.trim());
+        card.setFlashcardSet(set);
+
+        // zapis do bazy 
+        return flashcardRepo.save(card);
+    }
+
+    
+    // funkcja do usuwania fiszki z zestawu, jeśli należy ona do zestawu zalogowanego użytkownika
+    public void deleteFlashcard(String username, Long flashcardId) {
+    	// pobranie fiszki
+        Flashcard card = flashcardRepo.findById(flashcardId)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono fiszki"));
+
+        // ustalenie do jakiego zestawu należy
+        FlashcardSet set = card.getFlashcardSet();
+        
+        // pobranie zalogowanego uzytkownika
+        User owner = userRepo.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono użytkownika"));
+
+        // sprawdzenie czy fiszak ma zestaw, czy zestaw ma właściciela, czy właściciel zestawu to zalogowany uzytkownik
+        if (set == null || set.getOwner() == null ||
+                !set.getOwner().getId().equals(owner.getId())) {
+            throw new SecurityException("Brak dostępu do tej fiszki");
+        }
+
+        // usunięcie fiszki 
+        flashcardRepo.delete(card);
+    }
+
+    
+    // metoda pomocnicza, zwraca zestaw fiszek tylko wtedy jeśli nalezy on do zalogowanego użytkownika
+    private FlashcardSet getOwnedSet(String username, Long setId) {
+    	
+    	// pobranie zalogwanego użytkownika
+        User owner = userRepo.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono użytkownika"));
+        
+        // pobranie zestawu po id
+        FlashcardSet set = setRepo.findById(setId)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono zestawu"));
+
+        // sprawdzenie czy owner setu == zalogowany użytkownik
+        if (!set.getOwner().getId().equals(owner.getId())) {
+            throw new SecurityException("Brak dostępu do zestawu");
+        }
+
+        return set;
+    }
+    
+    // losowanie fiszek
+    public List<Flashcard> getFlashcardsShuffled(String username, Long setId) {
+        List<Flashcard> cards = getFlashcards(username, setId);
+        java.util.Collections.shuffle(cards);
+        return cards;
+    }
+
+}

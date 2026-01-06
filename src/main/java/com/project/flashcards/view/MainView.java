@@ -6,9 +6,12 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 
+import jakarta.annotation.security.PermitAll;
+
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.Authentication;
 
+@PermitAll
 @Route("")
 public class MainView extends VerticalLayout {
 
@@ -29,6 +32,11 @@ public class MainView extends VerticalLayout {
         // przyciski
         Button sets = new Button("Moje zestawy");
         Button newSet = new Button("Utwórz nowy zestaw");
+        
+        //nawigacja
+        sets.addClickListener(e -> getUI().ifPresent(ui -> ui.navigate("sets")));
+        newSet.addClickListener(e -> getUI().ifPresent(ui -> ui.navigate("sets/new")));
+
 
         // dodanie przyciskow do layoutu
         add(sets, newSet);
