@@ -1,6 +1,7 @@
 package com.project.flashcards.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Table(name = "flashcards")
@@ -10,13 +11,15 @@ public class Flashcard {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank
     @Column(nullable = false)
     private String question;
 
+    @NotBlank
     @Column(nullable = false)
     private String answer;
 
-    @ManyToOne
+    @ManyToOne(optional = false)
     @JoinColumn(name = "flashcard_set_id")
     private FlashcardSet flashcardSet;
 

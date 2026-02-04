@@ -28,7 +28,7 @@ public class FlashcardService {
     }
 
     
-    // funkcja do pobierania listy fiszk z wybranego zestawu, jeśli zestaw należy do zalogowanego użytkownika (zabezpieczenie)
+    // funkcja do pobierania listy fiszk z wybranego zestawu, jeśli zestaw należy do zalogowanego użytkownika
     public List<Flashcard> getFlashcards(String username, Long setId) {
         FlashcardSet set = getOwnedSet(username, setId);
         return flashcardRepo.findByFlashcardSet(set);
@@ -108,5 +108,34 @@ public class FlashcardService {
         java.util.Collections.shuffle(cards);
         return cards;
     }
+    
+    // edytowanie fiszek
+    public void updateFlashcard(String username, Long flashcardId, String question, String answer) {
+        if (question == null || question.isBlank()) {
+            throw new IllegalArgumentException("Pytanie jest wymagane");
+        }
+        if (answer == null || answer.isBlank()) {
+            throw new IllegalArgumentException("Odpowiedź jest wymagana");
+        }
+
+        Flashcard card = flashcardRepo.findById(flashcardId)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono fiszki"));
+
+        FlashcardSet set = card.getFlashcardSet();
+
+        User owner = userRepo.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono użytkownika"));
+
+        if (set == null || set.getOwner() == null ||
+                !set.getOwner().getId().equals(owner.getId())) {
+            throw new SecurityException("Brak dostępu do tej fiszki");
+        }
+
+        card.setQuestion(question.trim());
+        card.setAnswer(answer.trim());
+
+        flashcardRepo.save(card);
+    }
+
 
 }

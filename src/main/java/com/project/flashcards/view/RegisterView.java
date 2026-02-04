@@ -48,7 +48,7 @@ public class RegisterView extends VerticalLayout {
             String p1 = password.getValue() == null ? "" : password.getValue();
             String p2 = password2.getValue() == null ? "" : password2.getValue();
 
-            // prosta walidacja po polsku
+           
             if (u.isBlank()) {
                 showError(info, "Podaj nazwę użytkownika.");
                 return;

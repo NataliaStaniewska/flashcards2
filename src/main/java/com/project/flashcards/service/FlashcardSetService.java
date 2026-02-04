@@ -70,4 +70,24 @@ public class FlashcardSetService {
         // usunięcie z bazy
         setRepo.delete(set);
     }
+    // metoda do edycji zestawu
+    public void updateSet(String username, Long setId, String newName) {
+        if (newName == null || newName.isBlank()) {
+            throw new IllegalArgumentException("Nazwa zestawu jest wymagana");
+        }
+
+        User owner = userRepo.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono użytkownika"));
+
+        FlashcardSet set = setRepo.findById(setId)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono zestawu"));
+
+        if (set.getOwner() == null || !set.getOwner().getId().equals(owner.getId())) {
+            throw new SecurityException("Brak dostępu do zestawu");
+        }
+
+        set.setName(newName.trim());
+        setRepo.save(set);
+    }
+
 }
