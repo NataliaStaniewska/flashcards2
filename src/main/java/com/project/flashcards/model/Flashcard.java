@@ -3,6 +3,9 @@ package com.project.flashcards.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "flashcards")
 public class Flashcard {
@@ -15,13 +18,30 @@ public class Flashcard {
     @Column(nullable = false)
     private String question;
 
-    @NotBlank
-    @Column(nullable = false)
+    // bedzie null dla quizu
+    @Column
     private String answer;
+
+
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "flashcard_set_id")
     private FlashcardSet flashcardSet;
+
+
+    // relacja jedna fiszka many odpowiedzi z encji AnswerOption
+    // puste dla zyklej, dla abc zawiera odp a-e
+    @OneToMany(
+            mappedBy = "flashcard",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+
+    @OrderBy("position ASC") // odp beda pobierane posnoco wg pola position zeby bylo ABC po kolei
+    private List<AnswerOption> answerOptions = new ArrayList<>();
+
+
+
 
     // gettery i settery
     public Long getId() { return id; }

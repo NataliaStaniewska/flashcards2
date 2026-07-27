@@ -21,6 +21,17 @@ public class FlashcardSet {
     @JoinColumn(name = "owner_id")
     private User owner;
 
+    // set type
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private FlashcardSetType type = FlashcardSetType.STANDARD;
+
+    // filend that holds answer count
+    // null for standard, 3 for abc, 4 for abcd, 5 for abcde
+    @Min(3)
+    @Max(5)
+    private Integer answerOptionCount;
+
     @OneToMany(mappedBy = "flashcardSet", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Flashcard> flashcards;
 
