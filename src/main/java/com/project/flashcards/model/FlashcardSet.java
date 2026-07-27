@@ -1,6 +1,8 @@
 package com.project.flashcards.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
 import java.util.List;
@@ -48,4 +50,21 @@ public class FlashcardSet {
 
     public List<Flashcard> getFlashcards() { return flashcards; }
     public void setFlashcards(List<Flashcard> flashcards) { this.flashcards = flashcards; }
+
+
+    public FlashcardSetType getType() {
+        return type;
+    }
+
+    public Integer getAnswerOptionCount() {
+        return answerOptionCount;
+    }
+
+    public void setType(FlashcardSetType type) {
+        this.type = type;
+    }
+
+    public void setAnswerOptionCount(Integer answerOptionCount) {
+        this.answerOptionCount = answerOptionCount;
+    }
 }

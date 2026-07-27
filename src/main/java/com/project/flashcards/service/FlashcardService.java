@@ -7,6 +7,8 @@ import com.project.flashcards.repository.FlashcardRepository;
 import com.project.flashcards.repository.FlashcardSetRepository;
 import com.project.flashcards.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import com.project.flashcards.model.AnswerOption;
+import com.project.flashcards.model.FlashcardSetType;
 
 import java.util.List;
 
@@ -35,29 +37,103 @@ public class FlashcardService {
     }
 
     
-    // funkcja do dodawania fiszki do bazy
-    public Flashcard addFlashcard(String username, Long setId, String question, String answer) {
-    	// walidacja danych
+    // funkcja do dodawania fiszki do bazy - standard
+    public Flashcard addFlashcard(
+            String username,
+            Long setId,
+            String question,
+            String answer
+    ) {
         if (question == null || question.isBlank()) {
             throw new IllegalArgumentException("Pytanie jest wymagane");
         }
+
+        FlashcardSet set = getOwnedSet(username, setId);
+
+        if (set.getType() != FlashcardSetType.STANDARD) {
+            throw new IllegalArgumentException(
+                    "Do tego zestawu należy dodać pytanie ABC"
+            );
+        }
+
         if (answer == null || answer.isBlank()) {
             throw new IllegalArgumentException("Odpowiedź jest wymagana");
         }
 
-        // pobranie zestawu i sprawdzenie czy nalezy do uzytkownika zalogowanego 
-        FlashcardSet set = getOwnedSet(username, setId);
-
-        // utworzenie fiszki
         Flashcard card = new Flashcard();
         card.setQuestion(question.trim());
         card.setAnswer(answer.trim());
         card.setFlashcardSet(set);
 
-        // zapis do bazy 
         return flashcardRepo.save(card);
     }
 
+    // dodawanie fiszki - multiple choice
+    public Flashcard addMultipleChoiceFlashcard(
+            String username,
+            Long setId,
+            String question,
+            List<String> answers,
+            Integer correctAnswerIndex
+    ) {
+        if (question == null || question.isBlank()) {
+            throw new IllegalArgumentException("Pytanie jest wymagane");
+        }
+
+        FlashcardSet set = getOwnedSet(username, setId);
+
+        if (set.getType() != FlashcardSetType.MULTIPLE_CHOICE) {
+            throw new IllegalArgumentException(
+                    "Ten zestaw jest zestawem zwykłych fiszek"
+            );
+        }
+
+        Integer requiredAnswerCount = set.getAnswerOptionCount();
+
+        if (answers == null || answers.size() != requiredAnswerCount) {
+            throw new IllegalArgumentException(
+                    "Pytanie musi mieć dokładnie "
+                            + requiredAnswerCount
+                            + " odpowiedzi"
+            );
+        }
+
+        for (int i = 0; i < answers.size(); i++) {
+            if (answers.get(i) == null || answers.get(i).isBlank()) {
+                char letter = (char) ('A' + i);
+
+                throw new IllegalArgumentException(
+                        "Odpowiedź " + letter + " jest wymagana"
+                );
+            }
+        }
+
+        if (correctAnswerIndex == null
+                || correctAnswerIndex < 0
+                || correctAnswerIndex >= answers.size()) {
+
+            throw new IllegalArgumentException(
+                    "Wybierz poprawną odpowiedź"
+            );
+        }
+
+        Flashcard card = new Flashcard();
+        card.setQuestion(question.trim());
+        card.setAnswer(null);
+        card.setFlashcardSet(set);
+
+        for (int i = 0; i < answers.size(); i++) {
+            AnswerOption option = new AnswerOption();
+
+            option.setText(answers.get(i).trim());
+            option.setPosition(i);
+            option.setCorrect(i == correctAnswerIndex);
+
+            card.addAnswerOption(option);
+        }
+
+        return flashcardRepo.save(card);
+    }
     
     // funkcja do usuwania fiszki z zestawu, jeśli należy ona do zestawu zalogowanego użytkownika
     public void deleteFlashcard(String username, Long flashcardId) {

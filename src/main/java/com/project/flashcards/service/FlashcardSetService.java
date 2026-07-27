@@ -5,6 +5,7 @@ import com.project.flashcards.model.User;
 import com.project.flashcards.repository.FlashcardSetRepository;
 import com.project.flashcards.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import com.project.flashcards.model.FlashcardSetType;
 
 import java.util.List;
 
@@ -29,12 +30,30 @@ public class FlashcardSetService {
         return setRepo.findByOwner(owner);
     }
 
-    
+
+
+
+
+
     // tworzenie nowego zestawu
-    public FlashcardSet createSet(String username, String name) {
+    public FlashcardSet createSet(String username, String name, FlashcardSetType type, Integer answerOptionCount) {
     	// nazwa nie może być pusta
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Nazwa zestawu jest wymagana");
+        }
+
+        //typ tez nie moze byc pusty
+        if(type==null){
+            throw new IllegalArgumentException("Rodzaj zestawu jest wymagany");
+        }
+
+        if(type == FlashcardSetType.MULTIPLE_CHOICE){
+            if (answerOptionCount==null || answerOptionCount<3 || answerOptionCount>5){
+                throw new IllegalArgumentException("Liczba musi byc 3,4 lub 5");
+            }
+        }
+        else{
+            answerOptionCount = null;
         }
 
         // pobranie zalogowanego użytkownika
@@ -46,10 +65,16 @@ public class FlashcardSetService {
         FlashcardSet set = new FlashcardSet();
         set.setName(name.trim());
         set.setOwner(owner);
+        set.setType(type);
+        set.setAnswerOptionCount(answerOptionCount);
 
         // zapisanie do bazy i zwocenie zapisanego obiektu
         return setRepo.save(set);
     }
+
+
+
+
 
     // usuwanie zestawu
     public void deleteSet(String username, Long setId) {
